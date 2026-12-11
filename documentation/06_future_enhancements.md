@@ -1,0 +1,2 @@
+# Future enhancements
+Real dataset training with cross-validation and hyper-parameter search; SHAP explanations; model retraining from the UI; authorised platform API integrations (Meta, Google Ads, YouTube); optional external LLM for copy (via environment variable); per-ad performance tracking; serving uploaded creatives back in the UI; profile and password management; refresh tokens; Docker Compose; PDF reports generated server-side; A/B-test tracking.

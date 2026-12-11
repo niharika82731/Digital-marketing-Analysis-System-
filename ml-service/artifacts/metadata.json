@@ -1,0 +1,156 @@
+{
+  "model_version": "rf-1.0",
+  "algorithm": "RandomForestClassifier",
+  "target": "clicked",
+  "features": [
+    {
+      "name": "platform",
+      "type": "categorical",
+      "options": [
+        "Instagram",
+        "Facebook",
+        "Google Ads",
+        "YouTube"
+      ]
+    },
+    {
+      "name": "ad_format",
+      "type": "categorical",
+      "options": [
+        "Image",
+        "Video",
+        "Carousel",
+        "Text"
+      ]
+    },
+    {
+      "name": "objective",
+      "type": "categorical",
+      "options": [
+        "Conversions",
+        "Engagement",
+        "Traffic",
+        "Awareness"
+      ]
+    },
+    {
+      "name": "age_group",
+      "type": "categorical",
+      "options": [
+        "25-34",
+        "18-24",
+        "35-44",
+        "45-54",
+        "55+"
+      ]
+    },
+    {
+      "name": "device_type",
+      "type": "categorical",
+      "options": [
+        "Mobile",
+        "Desktop",
+        "Tablet"
+      ]
+    },
+    {
+      "name": "placement",
+      "type": "categorical",
+      "options": [
+        "Feed",
+        "Search Results",
+        "Stories",
+        "In-Stream",
+        "Sidebar"
+      ]
+    },
+    {
+      "name": "hour_of_day",
+      "type": "numeric",
+      "min": 0.0,
+      "max": 23.0,
+      "default": 11.0
+    },
+    {
+      "name": "day_of_week",
+      "type": "numeric",
+      "min": 0.0,
+      "max": 6.0,
+      "default": 3.0
+    }
+  ],
+  "base_rate": 0.2006862847041697,
+  "is_synthetic": true,
+  "data_source": "ad_clicks_synthetic.csv",
+  "rows": 38468,
+  "train_rows": 30774,
+  "test_rows": 7694,
+  "metrics": {
+    "Random Forest": {
+      "accuracy": 0.6051,
+      "precision": 0.2559,
+      "recall": 0.5071,
+      "f1": 0.3401,
+      "roc_auc": 0.5961
+    },
+    "Logistic Regression": {
+      "accuracy": 0.5775,
+      "precision": 0.2568,
+      "recall": 0.5835,
+      "f1": 0.3566,
+      "roc_auc": 0.6039
+    },
+    "Decision Tree": {
+      "accuracy": 0.5758,
+      "precision": 0.2402,
+      "recall": 0.5149,
+      "f1": 0.3276,
+      "roc_auc": 0.5693
+    }
+  },
+  "confusion_matrix": [
+    [
+      3873,
+      2277
+    ],
+    [
+      761,
+      783
+    ]
+  ],
+  "feature_importance": [
+    [
+      "platform",
+      0.173
+    ],
+    [
+      "placement",
+      0.154
+    ],
+    [
+      "hour_of_day",
+      0.1364
+    ],
+    [
+      "age_group",
+      0.1349
+    ],
+    [
+      "ad_format",
+      0.126
+    ],
+    [
+      "objective",
+      0.1238
+    ],
+    [
+      "day_of_week",
+      0.0875
+    ],
+    [
+      "device_type",
+      0.0643
+    ]
+  ],
+  "trained_at": "2026-12-10T13:00:56"
+}

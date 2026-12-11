@@ -1,0 +1,24 @@
+# Node
+node_modules/
+frontend/dist/
+
+# Java / Maven
+backend/target/
+
+# Python
+ml-service/venv/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
