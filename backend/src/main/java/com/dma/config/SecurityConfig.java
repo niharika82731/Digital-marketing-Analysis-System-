@@ -19,6 +19,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -39,6 +40,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
+                    "/api/health",
                     "/api/auth/register",
                     "/api/auth/login"
                 ).permitAll()
@@ -64,7 +66,12 @@ public class SecurityConfig {
 
         CorsConfiguration cfg = new CorsConfiguration();
 
-        cfg.setAllowedOrigins(List.of(origin.split(",")));
+        List<String> origins = Arrays.stream(origin.split(","))
+            .map(String::trim)
+            .map(s -> s.endsWith("/") ? s.substring(0, s.length() - 1) : s)
+            .filter(s -> !s.isEmpty())
+            .toList();
+        cfg.setAllowedOrigins(origins);
         cfg.setAllowedMethods(
             List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));

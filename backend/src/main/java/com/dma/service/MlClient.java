@@ -20,37 +20,61 @@ public class MlClient {
     private static final ParameterizedTypeReference<Map<String, Object>> MAP = new ParameterizedTypeReference<>() {};
     private final RestTemplate rest;
     private final String base;
+    private final String apiKey;
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public MlClient(@Value("${app.ml-service-url}") String base) {
+    public MlClient(
+            @Value("${app.ml-service-url}") String base,
+            @Value("${app.ml-api-key:}") String apiKey) {
         SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
-        f.setConnectTimeout(5000); f.setReadTimeout(120000);
-        this.rest = new RestTemplate(f); this.base = base;
+        f.setConnectTimeout(25000);
+        f.setReadTimeout(120000);
+        this.rest = new RestTemplate(f);
+        this.base = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+        this.apiKey = apiKey == null ? "" : apiKey.trim();
     }
 
-    public Map<String, Object> get(String path) { return call(path, HttpMethod.GET, new HttpEntity<>(null)); }
+    public Map<String, Object> get(String path) { return call(path, HttpMethod.GET, null); }
 
     public Map<String, Object> postJson(String path, Object body) {
-        HttpHeaders h = new HttpHeaders(); h.setContentType(MediaType.APPLICATION_JSON);
+        HttpHeaders h = baseHeaders();
+        h.setContentType(MediaType.APPLICATION_JSON);
         return call(path, HttpMethod.POST, new HttpEntity<>(body, h));
     }
 
     public Map<String, Object> postFile(String path, String filename, byte[] bytes) {
         MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
         parts.add("file", new ByteArrayResource(bytes) { @Override public String getFilename() { return filename; } });
-        HttpHeaders h = new HttpHeaders(); h.setContentType(MediaType.MULTIPART_FORM_DATA);
+        HttpHeaders h = baseHeaders();
+        h.setContentType(MediaType.MULTIPART_FORM_DATA);
         return call(path, HttpMethod.POST, new HttpEntity<>(parts, h));
     }
 
+    private HttpHeaders baseHeaders() {
+        HttpHeaders h = new HttpHeaders();
+        if (!apiKey.isEmpty()) h.set("X-ML-API-Key", apiKey);
+        return h;
+    }
+
     private Map<String, Object> call(String path, HttpMethod method, HttpEntity<?> entity) {
-        try {
-            return rest.exchange(base + path, method, entity, MAP).getBody();
-        } catch (ResourceAccessException e) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The ML service is not reachable at " + base + ". Start it with: uvicorn app:app --port 8000");
-        } catch (HttpStatusCodeException e) {
-            int code = e.getStatusCode().value();
-            throw new ApiException(code == 503 ? HttpStatus.SERVICE_UNAVAILABLE : code >= 500 ? HttpStatus.BAD_GATEWAY : HttpStatus.BAD_REQUEST, detail(e));
+        HttpEntity<?> req = entity != null ? entity : new HttpEntity<>(baseHeaders());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                return rest.exchange(base + path, method, req, MAP).getBody();
+            } catch (ResourceAccessException e) {
+                if (attempt == 0) { pauseBriefly(); continue; }
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The ML service is temporarily unavailable or waking up. Please try again in a moment.");
+            } catch (HttpStatusCodeException e) {
+                int code = e.getStatusCode().value();
+                if (attempt == 0 && (code == 502 || code == 503 || code == 504)) { pauseBriefly(); continue; }
+                throw new ApiException(code == 503 ? HttpStatus.SERVICE_UNAVAILABLE : code >= 500 ? HttpStatus.BAD_GATEWAY : HttpStatus.BAD_REQUEST, detail(e));
+            }
         }
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The ML service is temporarily unavailable.");
+    }
+
+    private static void pauseBriefly() {
+        try { Thread.sleep(2000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
     }
 
     private String detail(HttpStatusCodeException e) {

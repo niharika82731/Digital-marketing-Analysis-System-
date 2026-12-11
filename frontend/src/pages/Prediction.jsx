@@ -37,7 +37,7 @@ export default function Prediction() {
     catch (ex) { setError(errorInfo(ex).message) } finally { setBusy(false) }
   }
 
-  if (infoErr) return <><div className="page-head"><h1>Click prediction</h1></div><ErrorBox>{infoErr}</ErrorBox><p className="muted">The prediction model runs in the Python ML service. Start it (see README) and refresh this page.</p></>
+  if (infoErr) return <><div className="page-head"><h1>Click prediction</h1></div><ErrorBox>{infoErr}</ErrorBox><p className="muted">The prediction model runs in the ML service, which may be waking up or temporarily unavailable. Please wait a moment and refresh this page.</p></>
   if (!info) return <Loading />
   const best = info.metrics['Random Forest']
   const imp = info.feature_importance.map(([name, v]) => ({ name, importance: v }))

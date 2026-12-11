@@ -2,9 +2,9 @@
 FastAPI ML service. Java calls this; React never does.
 Run:  uvicorn app:app --port 8000
 """
-import json, pathlib
+import hmac, json, os, pathlib
 import joblib, pandas as pd
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel
 from image_analysis import analyze_image, analyze_video, OCR_OK
 from text_analysis import analyze_text
@@ -12,6 +12,15 @@ from text_analysis import analyze_text
 ART = pathlib.Path(__file__).parent / "artifacts"
 app = FastAPI(title="DMA ML Service")
 _state = {"model": None, "meta": None}
+
+
+def require_api_key(x_ml_api_key: str | None = Header(default=None)):
+    """Enforces shared-secret authentication when ML_API_KEY is configured."""
+    expected = os.getenv("ML_API_KEY", "").strip()
+    if not expected:
+        return
+    if not x_ml_api_key or not hmac.compare_digest(x_ml_api_key.strip(), expected):
+        raise HTTPException(status_code=401, detail="Unauthorized ML service request")
 
 
 def load():
@@ -39,14 +48,14 @@ def health():
     return dict(status="ok", model_loaded=model is not None, model_version=meta["model_version"] if meta else None, ocr_available=OCR_OK)
 
 
-@app.get("/model/info")
+@app.get("/model/info", dependencies=[Depends(require_api_key)])
 def model_info():
     _, meta = load()
     if meta is None: raise HTTPException(503, "Model not trained yet. Run: python train.py")
     return meta
 
 
-@app.post("/predict")
+@app.post("/predict", dependencies=[Depends(require_api_key)])
 def predict(req: PredictIn):
     model, meta = load()
     if model is None: raise HTTPException(503, "Model not trained yet. Run: python train.py")
@@ -80,19 +89,19 @@ async def _read(file: UploadFile, limit_mb=50):
     return data
 
 
-@app.post("/analyze/image")
+@app.post("/analyze/image", dependencies=[Depends(require_api_key)])
 async def a_image(file: UploadFile = File(...)):
     try: return analyze_image(await _read(file))
     except ValueError as e: raise HTTPException(400, str(e))
 
 
-@app.post("/analyze/video")
+@app.post("/analyze/video", dependencies=[Depends(require_api_key)])
 async def a_video(file: UploadFile = File(...)):
     try: return analyze_video(await _read(file))
     except ValueError as e: raise HTTPException(400, str(e))
 
 
-@app.post("/analyze/text")
+@app.post("/analyze/text", dependencies=[Depends(require_api_key)])
 def a_text(t: TextIn):
     r = analyze_text(text=" ".join(x for x in [t.description, t.promo_text] if x), headline=t.headline, cta=t.cta)
     r["type"] = "text"; r["extracted_text"] = ""
